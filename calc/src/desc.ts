@@ -527,7 +527,8 @@ function getHazards(gen: Generation, defender: Pokemon, defenderSide: Side) {
       defender.teraType && defender.teraType !== 'Stellar'
         ? rockType.effectiveness[defender.teraType]!
         : rockType.effectiveness[defender.types[0]]! *
-          (defender.types[1] ? rockType.effectiveness[defender.types[1]]! : 1);
+          (defender.types[1] ? rockType.effectiveness[defender.types[1]]! : 1) *
+          (defender.types[2] ? rockType.effectiveness[defender.types[2]]! : 1);
     damage += Math.max(Math.floor((effectiveness * defender.maxHP()) / 8), 1);
     texts.push('Stealth Rock');
   }
@@ -537,7 +538,8 @@ function getHazards(gen: Generation, defender: Pokemon, defenderSide: Side) {
       defender.teraType && defender.teraType !== 'Stellar'
         ? steelType.effectiveness[defender.teraType]!
         : steelType.effectiveness[defender.types[0]]! *
-          (defender.types[1] ? steelType.effectiveness[defender.types[1]]! : 1);
+          (defender.types[1] ? steelType.effectiveness[defender.types[1]]! : 1) *
+          (defender.types[2] ? steelType.effectiveness[defender.types[2]]! : 1);
     damage += Math.max(Math.floor((effectiveness * defender.maxHP()) / 8), 1);
     texts.push('Steelsurge');
   }
@@ -623,6 +625,14 @@ function getEndOfTurn(
     ) {
       damage -= Math.floor(defender.maxHP() / 16);
       texts.push('hail damage');
+    }
+  } else if (field.hasWeather('Meteor Shower') && !healBlock && gen.modId === 'publicdomain') {
+    if (defender.hasAbility('Mac Tonight')) {
+      damage += Math.floor(defender.maxHP() / 8);
+      texts.push('Mac Tonight recovery');
+    } else if (defender.hasAbility('Shining Moon')) {
+      damage += Math.floor(defender.maxHP() / 16);
+      texts.push('Shining Moon recovery');
     }
   }
 

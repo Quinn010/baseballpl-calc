@@ -1,3 +1,4 @@
+/* global GENERATION, currentMod */
 $.fn.DataTable.ColVis.prototype._fnDomColumnButton = function (i) {
 	var
 		that = this,
@@ -63,22 +64,28 @@ $.fn.dataTableExt.oSort['damage48-desc'] = function (a, b) {
 };
 
 function performCalculations() {
-	var attacker, defender, setName, setTier;
+	var attacker, defender;
 	var selectedTiers = getSelectedTiers();
 	var setOptions = getSetOptions();
 	var dataSet = [];
 	var pokeInfo = $("#p1");
 	for (var i = 0; i < setOptions.length; i++) {
 		if (setOptions[i].id && typeof setOptions[i].id !== "undefined") {
-			setName = setOptions[i].id.substring(setOptions[i].id.indexOf("(") + 1, setOptions[i].id.lastIndexOf(")"));
-			setTier = setName.substring(0, setName.indexOf(" "));
-			if (selectedTiers.indexOf(setTier) !== -1) {
+			var opt = setOptions[i];
+			var isBlank = opt.set === "Blank Set";
+			var isCustom = !!opt.isCustom;
+			var isSample = !isCustom && !isBlank;
+			var include =
+				(selectedTiers.indexOf("SampleSets") !== -1 && isSample) ||
+				(selectedTiers.indexOf("CustomSets") !== -1 && isCustom) ||
+				(selectedTiers.indexOf("AllDex") !== -1 && isBlank);
+			if (include) {
 				var field = createField();
 				if (mode === "one-vs-all") {
 					attacker = createPokemon(pokeInfo);
-					defender = createPokemon(setOptions[i].id);
+					defender = createPokemon(opt.id);
 				} else {
-					attacker = createPokemon(setOptions[i].id);
+					attacker = createPokemon(opt.id);
 					defender = createPokemon(pokeInfo);
 					field.swap();
 				}
@@ -88,12 +95,12 @@ function performCalculations() {
 				if (defender.ability === "Rivalry") {
 					defender.gender = "N";
 				}
-				var damageResults = calculateMovesOfAttacker(gen, attacker, defender, field);
+				var damageResults = calculateMovesOfAttacker(GENERATION, attacker, defender, field);
 				attacker = damageResults[0].attacker;
 				defender = damageResults[0].defender;
 				var result, minMaxDamage, minDamage, maxDamage, minPercentage, maxPercentage, minPixels, maxPixels;
 				var highestDamage = -1;
-				var data = [setOptions[i].id];
+				var data = [opt.id];
 				for (var n = 0; n < 4; n++) {
 					result = damageResults[n];
 					minMaxDamage = result.range();
@@ -134,18 +141,17 @@ function getSelectedTiers() {
 	return selectedTiers;
 }
 
-function calculateMovesOfAttacker(gen, attacker, defender, field) {
+function calculateMovesOfAttacker(genOrMod, attacker, defender, field) {
 	var results = [];
 	for (var i = 0; i < 4; i++) {
-		results[i] = calc.calculate(gen, attacker, defender, attacker.moves[i], field);
+		results[i] = calc.calculate(genOrMod, attacker, defender, attacker.moves[i], field);
 	}
 	return results;
 }
 
 $(".gen").change(function () {
 	$(".tiers input").prop("checked", false);
-	$("#singles-format").attr("disabled", false);
-	adjustTierBorderRadius();
+	$("#SampleSets").prop("checked", true);
 
 	if ($.fn.DataTable.isDataTable("#holder-2")) {
 		table.clear();
@@ -155,28 +161,6 @@ $(".gen").change(function () {
 });
 
 function adjustTierBorderRadius() {
-	var squaredLeftCorner = {"border-top-left-radius": 0, "border-bottom-left-radius": 0};
-	var roundedLeftCorner = {"border-top-left-radius": "8px", "border-bottom-left-radius": "8px"};
-	if (gen <= 2) {
-		$("#UU").next("label").css(roundedLeftCorner);
-	} else {
-		$("#UU").next("label").css(squaredLeftCorner);
-		$("#NU").next("label").css(roundedLeftCorner);
-
-		if (gen > 3) {
-			$("#NU").next("label").css(squaredLeftCorner);
-			$("#LC").next("label").css(roundedLeftCorner);
-
-			if (gen > 4) {
-				$("#LC").next("label").css(squaredLeftCorner);
-				$("#Doubles").next("label").css(roundedLeftCorner);
-
-				if (gen > 5) {
-					$("#Doubles").next("label").css(squaredLeftCorner);
-				}
-			}
-		}
-	}
 }
 
 var table;
@@ -238,62 +222,26 @@ function placeBsBtn() {
 }
 
 $(".mode").change(function () {
+	var modParam = (typeof currentMod !== 'undefined' && currentMod) ? currentMod : 'toho';
+	var params = new URLSearchParams(window.location.search);
+	params.set('mod', modParam);
 	if ($("#one-vs-one").prop("checked")) {
-		var params = new URLSearchParams(window.location.search);
 		params.delete('mode');
-		params = '' + params;
-		window.location.replace('index.html' + (params.length ? '?' + params : ''));
-	} else if ($("#champions").prop("checked")) {
-		var params = new URLSearchParams(window.location.search);
+		var qs = '' + params;
+		window.location.replace('index.html' + (qs.length ? '?' + qs : ''));
+	} else if ($("#speedtiers").prop("checked")) {
 		params.delete('mode');
-		params = '' + params;
-		window.location.replace('champions.html' + (params.length ? '?' + params : ''));
-	} else if ($("#randoms").prop("checked")) {
-		var params = new URLSearchParams(window.location.search);
-		params.delete('mode');
-		params = '' + params;
-		window.location.replace('randoms.html' + (params.length ? '?' + params : ''));
-	} else if ($("#oms").prop("checked")) {
-		var params = new URLSearchParams(window.location.search);
-		params.delete('mode');
-		params = '' + params;
-		window.location.replace('oms.html' + (params.length ? '?' + params : ''));
+		var qs = '' + params;
+		window.location.replace('speedtiers.html' + (qs.length ? '?' + qs : ''));
 	} else {
-		var params = new URLSearchParams(window.location.search);
 		params.set('mode', $(this).attr("id"));
 		window.location.replace('honkalculate.html?' + params);
 	}
 });
 
-$(".tiers label").mouseup(function () {
-	var oldID = $('.tiers input:checked').attr("id");
-	var newID = $(this).attr("for");
-	if ((oldID === "Doubles" || startsWith(oldID, "VGC")) && (newID !== oldID)) {
-		$("#singles-format").attr("disabled", false);
-		$("#singles-format").prop("checked", true);
-	}
-	if ((startsWith(oldID, "VGC") || oldID === "LC") && (!startsWith(newID, "VGC") && newID !== "LC")) {
-		setLevel("100");
-	}
-});
-
 $(".tiers input").change(function () {
 	var type = $(this).attr("type");
-	var id = $(this).attr("id");
-	$(".tiers input").not(":" + type).prop("checked", false); // deselect all radios if a checkbox is checked, and vice-versa
-
-	if (id === "Doubles" || startsWith(id, "VGC")) {
-		$("#doubles-format").prop("checked", true);
-		$("#singles-format").attr("disabled", true);
-	}
-
-	if (id === "LC" && $('.level').val() !== "5") {
-		setLevel("5");
-	}
-
-	if (startsWith(id, "VGC") && $('.level').val() !== "50") {
-		setLevel("50");
-	}
+	$(".tiers input").not(":" + type).prop("checked", false);
 });
 
 function setLevel(lvl) {
@@ -306,16 +254,7 @@ function setLevel(lvl) {
 	setTimeout(function () { $('.level').popover('destroy'); }, 1350);
 }
 
-$(".set-selector").change(function (e) {
-	var genWasChanged;
-	var format = getSelectedTiers()[0];
-	if (genWasChanged) {
-		genWasChanged = false;
-	} else if (startsWith(format, "VGC") && $('.level').val() !== "50") {
-		setLevel("50");
-	} else if (format === "LC" && $('.level').val() !== "5") {
-		setLevel("5");
-	}
+$(".set-selector").change(function () {
 });
 
 var dtHeight, dtWidth;
@@ -323,10 +262,14 @@ $(document).ready(function () {
 	var params = new URLSearchParams(window.location.search);
 	window.mode = params.get("mode");
 	if (window.mode) {
-		if (window.mode === "randoms") {
-			window.location.replace('randoms.html?' + params);
+		if (window.mode === "speedtiers") {
+			params.delete('mode');
+			var qs = '' + params;
+			window.location.replace('speedtiers.html' + (qs.length ? '?' + qs : ''));
+			return;
 		} else if (window.mode !== "one-vs-all" && window.mode !== "all-vs-one") {
 			window.location.replace('index.html?' + params);
+			return;
 		}
 	} else {
 		window.mode = "one-vs-all";
@@ -335,6 +278,9 @@ $(document).ready(function () {
 	$("#" + mode).prop("checked", true);
 	$("#holder-2 th:first").text((mode === "one-vs-all") ? "Defender" : "Attacker");
 	$("#holder-2").show();
+	if (!$('.tiers input:checked').length) {
+		$("#SampleSets").prop("checked", true);
+	}
 
 	calcDTDimensions();
 	constructDataTable();

@@ -16,7 +16,17 @@ export type StatusName = 'slp' | 'psn' | 'brn' | 'frz' | 'par' | 'tox';
 export type GameType = 'Singles' | 'Doubles';
 export type Terrain = 'Electric' | 'Grassy' | 'Psychic' | 'Misty';
 export type Weather =
-  | 'Sand' | 'Sun' | 'Rain' | 'Hail' | 'Snow' | 'Harsh Sunshine' | 'Heavy Rain' | 'Strong Winds';
+  | 'Sand' | 'Sun' | 'Rain' | 'Hail' | 'Snow' | 'Harsh Sunshine' | 'Heavy Rain' | 'Strong Winds'
+  | 'Meteor Shower';
+
+export type ModId =
+  | 'toho'
+  | 'deltamon'
+  | 'gen9fevgc'
+  | 'perfectd2'
+  | 'publicdomain'
+  | 'sixbysix'
+  | 'gen9crossoverchaosc';
 
 export type NatureName =
   'Adamant' | 'Bashful' | 'Bold' | 'Brave' | 'Calm' |
@@ -39,10 +49,13 @@ export type MoveTarget =
 
 export interface Generations {
   get(gen: GenerationNum): Generation;
+  getMod?(modId: ModId): Generation;
 }
 
 export interface Generation {
   readonly num: GenerationNum;
+  readonly modId?: ModId;
+  readonly abilityComponents?: Readonly<{[abilityName: string]: ReadonlyArray<string>}>;
   readonly abilities: Abilities;
   readonly items: Items;
   readonly moves: Moves;
@@ -142,7 +155,7 @@ export interface Species {
 
 export interface Specie extends Data<SpeciesName> {
   readonly kind: 'Species';
-  readonly types: [TypeName] | [TypeName, TypeName];
+  readonly types: [TypeName] | [TypeName, TypeName] | [TypeName, TypeName, TypeName];
   readonly baseStats: Readonly<StatsTable>;
   readonly weightkg: number;
   readonly gender?: GenderName;

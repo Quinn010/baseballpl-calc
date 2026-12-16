@@ -1,3 +1,4 @@
+/* global items, abilities, defaultLevel, currentMod, applyCustomSetsForMod */
 function placeBsBtn() {
 	var importBtn = "<button id='import' class='bs-btn bs-btn-default'>Import</button>";
 	$("#import-1_wrapper").append(importBtn);
@@ -115,9 +116,21 @@ function findSpecies(row) {
 	if (row.length > 0 && row[0].includes('As One')) return {offset: undefined};
 	var name;
 	var offset;
+	var dex = (typeof pokedex !== 'undefined' && pokedex) ? pokedex : calc.SPECIES[9];
 	for (var j = 0; j < row.length && offset === undefined; j++) {
 		name = checkExceptionsImport(row[j].trim());
-		if (calc.SPECIES[9][name] !== undefined) offset = j;
+		if (dex[name] !== undefined) {
+			offset = j;
+		} else {
+			var lower = name.toLowerCase();
+			for (var k in dex) {
+				if (k.toLowerCase() === lower) {
+					name = k;
+					offset = j;
+					break;
+				}
+			}
+		}
 	}
 	return {name: name, offset: offset};
 }
@@ -131,10 +144,11 @@ function getGender(currentRow, j) {
 }
 
 function getItem(currentRow, j) {
+	var itemList = (typeof items !== 'undefined' && items) ? items : calc.ITEMS[9];
 	var item;
 	for (; j < currentRow.length; j++) {
 		item = currentRow[j].trim();
-		if (calc.ITEMS[9].indexOf(item) !== -1) return item;
+		if (itemList.indexOf(item) !== -1) return item;
 	}
 }
 
@@ -143,13 +157,14 @@ function getStats(currentPoke, rows, x) {
 	var currentEV;
 	var currentIV;
 	var currentNature;
-	currentPoke.level = 100;
+	var abilityList = (typeof abilities !== 'undefined' && abilities) ? abilities : calc.ABILITIES[9];
+	var tc = (typeof typeChart !== 'undefined' && typeChart) ? typeChart : calc.TYPE_CHART[9];
+	currentPoke.level = (typeof defaultLevel !== 'undefined' && Number(defaultLevel)) ? Number(defaultLevel) : 100;
 	for (; x < rows.length && findSpecies(rows[x]).offset === undefined; x++) {
 		var currentRow = rows[x] ? rows[x].split(/[/:]/) : '';
 		var evs = {};
 		var ivs = {};
 		var dvs = {};
-		var ev;
 		var ability;
 		var teraType;
 		var j;
@@ -192,11 +207,11 @@ function getStats(currentPoke, rows, x) {
 			break;
 		case 'Ability':
 			ability = currentRow[1] ? currentRow[1].trim() : '';
-			if (calc.ABILITIES[9].indexOf(ability) !== -1) currentPoke.ability = ability;
+			if (abilityList.indexOf(ability) !== -1) currentPoke.ability = ability;
 			break;
 		case 'Tera Type':
 			teraType = currentRow[1] ? currentRow[1].trim() : '';
-			if (Object.keys(calc.TYPE_CHART[9]).slice(1).indexOf(teraType) !== -1) currentPoke.teraType = teraType;
+			if (Object.keys(tc).slice(1).indexOf(teraType) !== -1) currentPoke.teraType = teraType;
 			break;
 		case 'Gigantamax':
 			if (currentRow[1].trim() === "Yes") currentPoke.isGmax = true;
@@ -230,28 +245,6 @@ function getMoves(currentPoke, rows, x) {
 
 function addToDex(poke) {
 	var dexObject = {};
-	if ($("#randoms").prop("checked")) {
-		if (GEN9RANDOMBATTLE[poke.name] == undefined) GEN9RANDOMBATTLE[poke.name] = {};
-		if (GEN8RANDOMBATTLE[poke.name] == undefined) GEN8RANDOMBATTLE[poke.name] = {};
-		if (GEN7RANDOMBATTLE[poke.name] == undefined) GEN7RANDOMBATTLE[poke.name] = {};
-		if (GEN6RANDOMBATTLE[poke.name] == undefined) GEN6RANDOMBATTLE[poke.name] = {};
-		if (GEN5RANDOMBATTLE[poke.name] == undefined) GEN5RANDOMBATTLE[poke.name] = {};
-		if (GEN4RANDOMBATTLE[poke.name] == undefined) GEN4RANDOMBATTLE[poke.name] = {};
-		if (GEN3RANDOMBATTLE[poke.name] == undefined) GEN3RANDOMBATTLE[poke.name] = {};
-		if (GEN2RANDOMBATTLE[poke.name] == undefined) GEN2RANDOMBATTLE[poke.name] = {};
-		if (GEN1RANDOMBATTLE[poke.name] == undefined) GEN1RANDOMBATTLE[poke.name] = {};
-	} else {
-		if (SETDEX_CHAMPIONS[poke.name] == undefined) SETDEX_CHAMPIONS[poke.name] = {};
-		if (SETDEX_SV[poke.name] == undefined) SETDEX_SV[poke.name] = {};
-		if (SETDEX_SS[poke.name] == undefined) SETDEX_SS[poke.name] = {};
-		if (SETDEX_SM[poke.name] == undefined) SETDEX_SM[poke.name] = {};
-		if (SETDEX_XY[poke.name] == undefined) SETDEX_XY[poke.name] = {};
-		if (SETDEX_BW[poke.name] == undefined) SETDEX_BW[poke.name] = {};
-		if (SETDEX_DPP[poke.name] == undefined) SETDEX_DPP[poke.name] = {};
-		if (SETDEX_ADV[poke.name] == undefined) SETDEX_ADV[poke.name] = {};
-		if (SETDEX_GSC[poke.name] == undefined) SETDEX_GSC[poke.name] = {};
-		if (SETDEX_RBY[poke.name] == undefined) SETDEX_RBY[poke.name] = {};
-	}
 	if (poke.ability !== undefined) {
 		dexObject.ability = poke.ability;
 	}
@@ -270,52 +263,33 @@ function addToDex(poke) {
 	dexObject.nature = poke.nature;
 	dexObject.gender = poke.gender;
 	dexObject.item = poke.item;
-	dexObject.isCustomSet = poke.isCustomSet;
-	var customsets;
-	if (localStorage.customsets) {
-		customsets = JSON.parse(localStorage.customsets);
-	} else {
-		customsets = {};
+	dexObject.isCustomSet = true;
+	var modId = (typeof currentMod !== 'undefined' && currentMod) ? currentMod : 'toho';
+	var allCustom = {};
+	try {
+		if (localStorage.baseballpl_customsets) {
+			allCustom = JSON.parse(localStorage.baseballpl_customsets) || {};
+		}
+	} catch (e) {
+		allCustom = {};
 	}
-	if (!customsets[poke.name]) {
-		customsets[poke.name] = {};
-	}
-	customsets[poke.name][poke.nameProp] = dexObject;
+	if (!allCustom[modId]) allCustom[modId] = {};
+	if (!allCustom[modId][poke.name]) allCustom[modId][poke.name] = {};
+	allCustom[modId][poke.name][poke.nameProp] = dexObject;
 	if (poke.name === "Aegislash-Blade") {
-		if (!customsets["Aegislash-Shield"]) customsets["Aegislash-Shield"] = {};
-		if (!customsets["Aegislash-Both"]) customsets["Aegislash-Both"] = {};
-		customsets["Aegislash-Shield"][poke.nameProp] = dexObject;
-		customsets["Aegislash-Both"][poke.nameProp] = dexObject;
+		if (!allCustom[modId]["Aegislash-Shield"]) allCustom[modId]["Aegislash-Shield"] = {};
+		if (!allCustom[modId]["Aegislash-Both"]) allCustom[modId]["Aegislash-Both"] = {};
+		allCustom[modId]["Aegislash-Shield"][poke.nameProp] = dexObject;
+		allCustom[modId]["Aegislash-Both"][poke.nameProp] = dexObject;
 	}
-	updateDex(customsets);
+	updateDex(allCustom);
 }
 
-function updateDex(customsets) {
-	for (var pokemon in customsets) {
-		for (var moveset in customsets[pokemon]) {
-			if (!SETDEX_CHAMPIONS[pokemon]) SETDEX_CHAMPIONS[pokemon] = {};
-			SETDEX_CHAMPIONS[pokemon][moveset] = customsets[pokemon][moveset];
-			if (!SETDEX_SV[pokemon]) SETDEX_SV[pokemon] = {};
-			SETDEX_SV[pokemon][moveset] = customsets[pokemon][moveset];
-			if (!SETDEX_SS[pokemon]) SETDEX_SS[pokemon] = {};
-			SETDEX_SS[pokemon][moveset] = customsets[pokemon][moveset];
-			if (!SETDEX_SM[pokemon]) SETDEX_SM[pokemon] = {};
-			SETDEX_SM[pokemon][moveset] = customsets[pokemon][moveset];
-			if (!SETDEX_XY[pokemon]) SETDEX_XY[pokemon] = {};
-			SETDEX_XY[pokemon][moveset] = customsets[pokemon][moveset];
-			if (!SETDEX_BW[pokemon]) SETDEX_BW[pokemon] = {};
-			SETDEX_BW[pokemon][moveset] = customsets[pokemon][moveset];
-			if (!SETDEX_DPP[pokemon]) SETDEX_DPP[pokemon] = {};
-			SETDEX_DPP[pokemon][moveset] = customsets[pokemon][moveset];
-			if (!SETDEX_ADV[pokemon]) SETDEX_ADV[pokemon] = {};
-			SETDEX_ADV[pokemon][moveset] = customsets[pokemon][moveset];
-			if (!SETDEX_GSC[pokemon]) SETDEX_GSC[pokemon] = {};
-			SETDEX_GSC[pokemon][moveset] = customsets[pokemon][moveset];
-			if (!SETDEX_RBY[pokemon]) SETDEX_RBY[pokemon] = {};
-			SETDEX_RBY[pokemon][moveset] = customsets[pokemon][moveset];
-		}
+function updateDex(allCustom) {
+	localStorage.baseballpl_customsets = JSON.stringify(allCustom || {});
+	if (typeof applyCustomSetsForMod === 'function' && typeof currentMod !== 'undefined') {
+		applyCustomSetsForMod(currentMod);
 	}
-	localStorage.customsets = JSON.stringify(customsets);
 }
 
 function addSets(pokes, name) {
@@ -324,11 +298,12 @@ function addSets(pokes, name) {
 	var species;
 	var currentPoke;
 	var addedPokes = 0;
+	var dex = (typeof pokedex !== 'undefined' && pokedex) ? pokedex : calc.SPECIES[9];
 	for (var i = 0; i < rows.length; i++) {
 		species = findSpecies(rows[i]);
-		if (species.offset !== undefined) {
+		if (species.offset !== undefined && dex[species.name]) {
 			currentRow = rows[i].split(/[()@]/);
-			currentPoke = JSON.parse(JSON.stringify(calc.SPECIES[9][species.name]));
+			currentPoke = JSON.parse(JSON.stringify(dex[species.name]));
 			currentPoke.name = species.name;
 			currentPoke.gender = getGender(currentRow, species.offset + 1);
 			currentPoke.item = getItem(currentRow, species.offset + 1);
@@ -348,6 +323,13 @@ function addSets(pokes, name) {
 	if (addedPokes > 0) {
 		alert("Successfully imported " + addedPokes + (addedPokes === 1 ? " set" : " sets"));
 		$(allPokemon("#importedSetsOptions")).css("display", "inline");
+		if (typeof loadDefaultLists === 'function') {
+			if ($('#importedSets').prop('checked')) {
+				loadCustomList('p1');
+			} else {
+				loadDefaultLists();
+			}
+		}
 	} else {
 		alert("No sets imported, please check your syntax and try again");
 	}
@@ -569,9 +551,26 @@ function checkExceptionsExport(name) {
 }
 
 $(allPokemon("#clearSets")).click(function () {
-	if (confirm("Are you sure you want to delete your custom sets? This action cannot be undone.")) {
-		localStorage.removeItem("customsets");
-		alert("Custom Sets successfully cleared. Please refresh the page.");
+	var modId = (typeof currentMod !== 'undefined' && currentMod) ? currentMod : 'toho';
+	if (confirm("Are you sure you want to delete your custom sets for this mod? This action cannot be undone.")) {
+		var allCustom = {};
+		try {
+			if (localStorage.baseballpl_customsets) {
+				allCustom = JSON.parse(localStorage.baseballpl_customsets) || {};
+			}
+		} catch (e) {
+			allCustom = {};
+		}
+		delete allCustom[modId];
+		if (Object.keys(allCustom).length) {
+			localStorage.baseballpl_customsets = JSON.stringify(allCustom);
+		} else {
+			localStorage.removeItem("baseballpl_customsets");
+		}
+		if (typeof applyCustomSetsForMod === 'function') {
+			applyCustomSetsForMod(modId);
+		}
+		$(allPokemon("#importedSets")).prop("checked", false);
 		$(allPokemon("#importedSetsOptions")).hide();
 		loadDefaultLists();
 	}
@@ -588,13 +587,18 @@ $(allPokemon("#importedSets")).click(function () {
 });
 
 $(document).ready(function () {
-	var customSets;
 	placeBsBtn();
-	if (localStorage.customsets) {
-		customSets = JSON.parse(localStorage.customsets);
-		updateDex(customSets);
+	var modId = (typeof currentMod !== 'undefined' && currentMod) ? currentMod : 'toho';
+	var hasCustom = false;
+	try {
+		if (localStorage.baseballpl_customsets) {
+			var allCustom = JSON.parse(localStorage.baseballpl_customsets) || {};
+			hasCustom = allCustom[modId] && Object.keys(allCustom[modId]).length > 0;
+		}
+	} catch (e) {
+		hasCustom = false;
+	}
+	if (hasCustom) {
 		$(allPokemon("#importedSetsOptions")).css("display", "inline");
-	} else {
-		loadDefaultLists();
 	}
 });

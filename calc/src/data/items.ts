@@ -728,7 +728,7 @@ const CHAMPIONS = [
   'Victreebelite',
 ].sort();
 
-const BERRIES: {[berry: string]: {t: I.TypeName; p: number}} = {
+export const BERRIES: {[berry: string]: {t: I.TypeName; p: number}} = {
   'Aguav Berry': {t: 'Dragon', p: 80},
   'Apicot Berry': {t: 'Ground', p: 100},
   'Aspear Berry': {t: 'Ice', p: 80},

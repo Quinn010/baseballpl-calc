@@ -204,3 +204,55 @@ input.select2-input {
 .locked-weather:checked + .btn:hover {
     background: #00867b;
 }
+
+.mod-info-banner {
+    background: #242730;
+    border-color: #3f4554;
+    color: #d7dce8;
+}
+.mod-info-banner .mod-pill {
+    background: #33394a;
+    border-color: #4b546b;
+    color: #e4e8f3;
+}
+.type3-badge {
+    background: #2f3b52;
+    border-color: #4f648a;
+    color: #d6e4ff;
+}
+
+html:root,
+body.dark-theme {
+    --st-card-bg: #23252c;
+    --st-surface-alt: #2b2e37;
+    --st-border: #3d4250;
+    --st-text: #e4e7ef;
+    --st-muted: #9fa8bb;
+    --st-chip-bg: #313542;
+    --st-chip-border: #4b5266;
+    --st-row-hover: #2d3548;
+    --st-row-stripe: #1e2026;
+    --st-outspeed-bg: rgba(46, 184, 106, 0.18);
+    --st-tie-bg: rgba(240, 175, 45, 0.22);
+    --st-outsped-bg: rgba(225, 76, 76, 0.19);
+    --st-bracket-bg: #2d3342;
+}
+body.dark-theme .st-chip {
+    color: var(--st-text);
+}
+body.dark-theme .st-count-outspeed,
+body.dark-theme .st-delta-pos {
+    color: #6ce09b;
+}
+body.dark-theme .st-count-tie,
+body.dark-theme .st-delta-tie {
+    color: #ffd166;
+}
+body.dark-theme .st-count-outsped,
+body.dark-theme .st-delta-neg {
+    color: #ff8585;
+}
+body.dark-theme .st-calc-btn,
+body.dark-theme .st-calc-btn:visited {
+    color: #9ec0ff;
+}

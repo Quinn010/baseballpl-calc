@@ -2,7 +2,7 @@ import type * as I from './interface';
 import {type DeepPartial, toID, extend, assignWithout} from '../util';
 
 export interface SpeciesData {
-  readonly types: [I.TypeName] | [I.TypeName, I.TypeName];
+  readonly types: [I.TypeName] | [I.TypeName, I.TypeName] | [I.TypeName, I.TypeName, I.TypeName];
   // TODO: replace with baseStats
   readonly bs: {
     hp: number;

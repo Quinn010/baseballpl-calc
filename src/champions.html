@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width" />
-    <title>Pok&eacute;mon Damage Calculator</title>
+    <title>BaseballPL Pok&eacute;mon Damage Calculator</title>
     <link rel="icon" type="image/x-icon" href="./img/favicon.png">
     <link type="text/css" rel="stylesheet" href="./js/vendor/select2/select2.css" />
     <link type="text/css" rel="stylesheet" href="./css/main.css?" />
@@ -39,13 +39,21 @@
 
 <header>
     <div class="nav-wrapper"><ul class="nav">
-        <li><a class="button nav-first" href="//pokemonshowdown.com/"><img src="./img/pokemonshowdownbeta.png" srcset="./img/pokemonshowdownbeta.png 1x, ./img/pokemonshowdownbeta@2x.png 2x" alt="Pok&eacute;mon Showdown" width="146" height="44" /> Home</a></li>
-        <li><a class="button" href="//pokemonshowdown.com/dex/">Pok&eacute;dex</a></li>
-        <li><a class="button" href="//replay.pokemonshowdown.com/">Replay</a></li>
-        <li><a class="button purplebutton" href="//smogon.com/dex/" target="_blank">Strategy</a></li>
-        <li><a class="button nav-last purplebutton" href="//smogon.com/forums/" target="_blank">Forum</a></li>
-        <li><a class="button greenbutton nav-first nav-last" href="//play.pokemonshowdown.com/">Play</a></li>
+        <li><a class="button nav-first" data-nav="index" href="./index.html"><img src="./img/pokemonshowdownbeta.png" srcset="./img/pokemonshowdownbeta.png 1x, ./img/pokemonshowdownbeta@2x.png 2x" alt="Pok&eacute;mon Showdown" width="146" height="44" /> Calculator</a></li>
+        <li><a class="button" data-nav="honkalculate" href="./honkalculate.html">Mass Calc</a></li>
+        <li><a class="button" data-nav="speedtiers" href="./speedtiers.html">Speed Tiers</a></li>
+        <li><a class="button purplebutton" href="https://www.smogon.com/forums/threads/baseball-premier-league-manager-signups-custom-avatar-prize.3792490/post-11218805" target="_blank">Smogon Thread</a></li>
+        <li><a class="button nav-last purplebutton" href="https://www.smogon.com/forums/threads/baseballpl-tier-submissions-closed.3790920/" target="_blank">Submissions</a></li>
+        <li><a class="button greenbutton nav-first nav-last" href="https://play.pokemonshowdown.com/" target="_blank">Play</a></li>
     </ul></div>
+    <script>
+        (function () {
+            var p = window.location.pathname;
+            var key = p.indexOf('speedtiers') !== -1 ? 'speedtiers' : (p.indexOf('honkalculate') !== -1 ? 'honkalculate' : 'index');
+            var el = document.querySelector('.nav a[data-nav="' + key + '"]');
+            if (el) el.classList.add('cur');
+        })();
+    </script>
 </header>
 
 <!-- START WRAPPER -->

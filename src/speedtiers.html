@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width" />
+    <title>BaseballPL Pok&eacute;mon Damage Calculator</title>
+    <link rel="icon" type="image/x-icon" href="./img/favicon.png">
+    <link type="text/css" rel="stylesheet" href="./js/vendor/select2/select2.css" />
+    <link type="text/css" rel="stylesheet" href="./css/main.css?" />
+    <link type="text/css" rel="stylesheet" href="./css/vendor/bootstrap.css" />
+    <link type="text/css" rel="stylesheet" href="./css/dark-theme.css?" id="dark-theme-styles">
+    <!-- Global site tag (gtag.js) - Google Analytics -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=UA-26211653-3"></script>
+    <script>
+        window.dataLayer = window.dataLayer || [];
+        function gtag(){dataLayer.push(arguments);}
+        gtag('js', new Date());
+
+        gtag('config', 'UA-26211653-3');
+
+        window.onerror = function(err, uri, line) {
+            gtag('event', 'exception', {'description': uri + ':' + line + ': ' + err});
+            return false;
+        };
+    </script>
+    <!-- Immediately loads the dark theme in order to reduce FOIT -->
+    <script>
+        // localStorage will only store strings
+        // This means that if it has the value 'false',
+        // It will be truthy.
+        if ((localStorage.getItem('darkTheme') || '' + window.matchMedia('(prefers-color-scheme: dark)').matches) === 'false') {
+            document.getElementById('dark-theme-styles').disabled = true;
+        }
+    </script>
+</head>
+
+<body class="dark-theme">
+
+<header>
+    <div class="nav-wrapper"><ul class="nav">
+        <li><a class="button nav-first" data-nav="index" href="./index.html"><img src="./img/pokemonshowdownbeta.png" srcset="./img/pokemonshowdownbeta.png 1x, ./img/pokemonshowdownbeta@2x.png 2x" alt="Pok&eacute;mon Showdown" width="146" height="44" /> Calculator</a></li>
+        <li><a class="button" data-nav="honkalculate" href="./honkalculate.html">Mass Calc</a></li>
+        <li><a class="button" data-nav="speedtiers" href="./speedtiers.html">Speed Tiers</a></li>
+        <li><a class="button purplebutton" href="https://www.smogon.com/forums/threads/baseball-premier-league-manager-signups-custom-avatar-prize.3792490/post-11218805" target="_blank">Smogon Thread</a></li>
+        <li><a class="button nav-last purplebutton" href="https://www.smogon.com/forums/threads/baseballpl-tier-submissions-closed.3790920/" target="_blank">Submissions</a></li>
+        <li><a class="button greenbutton nav-first nav-last" href="https://play.pokemonshowdown.com/" target="_blank">Play</a></li>
+    </ul></div>
+    <script>
+        (function () {
+            var p = window.location.pathname;
+            var key = p.indexOf('speedtiers') !== -1 ? 'speedtiers' : (p.indexOf('honkalculate') !== -1 ? 'honkalculate' : 'index');
+            var el = document.querySelector('.nav a[data-nav="' + key + '"]');
+            if (el) el.classList.add('cur');
+        })();
+    </script>
+</header>
+
+<!-- START WRAPPER -->
+<link type="text/css" rel="stylesheet" href="./css/speedtiers.css?" />
+<div class="wrapper st-wrapper">
+
+    <span class="title-text main-title-text">BaseballPL Speed Tiers</span>
+    <div aria-label="Settings" role="region">
+        <span class="genSelection" aria-labelledby="selectGenInstruction" role="radiogroup" title="Select the BaseballPL mod.">
+            <span class="visually-hidden" id="selectGenInstruction">Select the BaseballPL mod.</span>
+            <input class="gen visually-hidden" type="radio" name="gen" value="toho" id="mod-toho" checked="checked" /><label class="btn btn-mod btn-left" for="mod-toho">Touhoumons</label>
+            <input class="gen visually-hidden" type="radio" name="gen" value="deltamon" id="mod-deltamon" /><label class="btn btn-mod btn-mid" for="mod-deltamon">Deltamons</label>
+            <input class="gen visually-hidden" type="radio" name="gen" value="gen9fevgc" id="mod-gen9fevgc" /><label class="btn btn-mod btn-mid" for="mod-gen9fevgc">FE VGC C</label>
+            <input class="gen visually-hidden" type="radio" name="gen" value="perfectd2" id="mod-perfectd2" /><label class="btn btn-mod btn-mid" for="mod-perfectd2">PV D2</label>
+            <input class="gen visually-hidden" type="radio" name="gen" value="publicdomain" id="mod-publicdomain" /><label class="btn btn-mod btn-mid" for="mod-publicdomain">Public Domain</label>
+            <input class="gen visually-hidden" type="radio" name="gen" value="sixbysix" id="mod-sixbysix" /><label class="btn btn-mod btn-mid" for="mod-sixbysix">Six by Six</label>
+            <input class="gen visually-hidden" type="radio" name="gen" value="gen9crossoverchaosc" id="mod-gen9crossoverchaosc" /><label class="btn btn-mod btn-right" for="mod-gen9crossoverchaosc">Crossover C</label>
+        </span>
+        <span class="modeSelection" aria-labelledby="selectModeInstruction" role="radiogroup" title="Select the calculator's mode of function.">
+            <span class="visually-hidden" id="selectModeInstruction">Select the calculator's mode of function.</span>
+            <input class="mode visually-hidden" type="radio" name="mode" id="one-vs-one" /><label class="btn btn-left btn-wide" for="one-vs-one">One vs One</label>
+            <input class="mode visually-hidden" type="radio" name="mode" id="one-vs-all" /><label class="btn btn-mid btn-wide" for="one-vs-all">One vs All</label>
+            <input class="mode visually-hidden" type="radio" name="mode" id="all-vs-one" /><label class="btn btn-mid btn-wide" for="all-vs-one">All vs One</label>
+            <input class="mode visually-hidden" type="radio" name="mode" id="speedtiers" checked="checked" /><label class="btn btn-right btn-wide" for="speedtiers">Speed Tiers</label>
+        </span>
+    </div>
+    <div id="stModBanner" class="mod-info-banner"></div>
+
+    <div class="st-card" aria-label="Compare My Speed">
+        <div class="st-compare-grid">
+            <div class="st-field st-field-wide">
+                <label for="stCmpSpecies">Quick-Fill Pok&eacute;mon</label>
+                <select id="stCmpSpecies">
+                    <option value="">(Manual / Custom)</option>
+                </select>
+            </div>
+            <div class="st-field st-field-narrow">
+                <label for="stCmpBase">Base Spe</label>
+                <input id="stCmpBase" type="number" min="1" max="500" placeholder="100" />
+            </div>
+            <div class="st-field st-field-narrow">
+                <label for="stCmpEV">EVs</label>
+                <input id="stCmpEV" type="number" min="0" max="252" step="4" value="252" />
+            </div>
+            <div class="st-field st-field-narrow">
+                <label for="stCmpIV">IVs</label>
+                <input id="stCmpIV" type="number" min="0" max="31" value="31" />
+            </div>
+            <div class="st-field">
+                <label for="stCmpNature">Nature</label>
+                <select id="stCmpNature">
+                    <option value="1.1">+Spe (1.1x)</option>
+                    <option value="1.0">Neutral (1.0x)</option>
+                    <option value="0.9">-Spe (0.9x)</option>
+                </select>
+            </div>
+            <div class="st-field">
+                <label for="stCmpStage">Stage</label>
+                <select id="stCmpStage">
+                    <option value="6">+6</option>
+                    <option value="5">+5</option>
+                    <option value="4">+4</option>
+                    <option value="3">+3</option>
+                    <option value="2">+2</option>
+                    <option value="1">+1</option>
+                    <option value="0" selected="selected">0</option>
+                    <option value="-1">-1</option>
+                    <option value="-2">-2</option>
+                    <option value="-3">-3</option>
+                    <option value="-4">-4</option>
+                    <option value="-5">-5</option>
+                    <option value="-6">-6</option>
+                </select>
+            </div>
+            <div class="st-field">
+                <label for="stCmpMult">Item / Field</label>
+                <select id="stCmpMult">
+                    <option value="1" selected="selected">None (1.0x)</option>
+                    <option value="1.5">Choice Scarf (1.5x)</option>
+                    <option value="2">Tailwind / Weather / Unburden (2.0x)</option>
+                    <option value="3">Scarf + Tailwind (3.0x)</option>
+                    <option value="0.5">Paralysis (0.5x)</option>
+                </select>
+            </div>
+            <div class="st-field st-field-narrow">
+                <label for="stCmpRaw">Or Raw Spe</label>
+                <input id="stCmpRaw" type="number" min="0" max="5000" placeholder="Auto" />
+            </div>
+            <div class="st-field">
+                <button type="button" id="stCmpClear" class="btn btn-small">Clear</button>
+            </div>
+            <div class="st-compare-result" id="stCompareSummary">
+                <span class="st-speed-readout" id="stYourSpeed">Compare Off</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="st-card" aria-label="View and Filters">
+        <div class="st-controls-row">
+            <div class="st-control-group">
+                <span class="st-control-label">Level:</span>
+                <span>
+                    <input class="visually-hidden" type="radio" name="stLevel" id="stLvl100" value="100" checked="checked" /><label class="btn btn-small btn-left" for="stLvl100">Lv. 100</label>
+                    <input class="visually-hidden" type="radio" name="stLevel" id="stLvl50" value="50" /><label class="btn btn-small btn-right" for="stLvl50">Lv. 50</label>
+                </span>
+            </div>
+            <div class="st-control-group">
+                <span class="st-control-label">View:</span>
+                <span>
+                    <input class="visually-hidden" type="radio" name="stView" id="stViewLadder" value="ladder" checked="checked" /><label class="btn btn-small btn-left" for="stViewLadder">Speed Ladder</label>
+                    <input class="visually-hidden" type="radio" name="stView" id="stViewDex" value="dex" /><label class="btn btn-small btn-right" for="stViewDex">Dex Table</label>
+                </span>
+            </div>
+            <div class="st-field st-field-wide">
+                <input id="stSearch" type="search" placeholder="Search Pok&eacute;mon, ability, priority move..." />
+            </div>
+            <div class="st-field">
+                <select id="stFilterType" aria-label="Filter by Type">
+                    <option value="">All Types</option>
+                </select>
+            </div>
+            <div class="st-field">
+                <select id="stFilterTier" aria-label="Filter by Tier or VR">
+                    <option value="">All Tiers / VR</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="st-controls-row" id="stBenchmarksRow">
+            <span class="st-control-label">Benchmarks:</span>
+            <div class="st-chip-row">
+                <label class="st-chip"><input type="checkbox" class="st-bench" value="sample" checked="checked" /> Sample Spreads</label>
+                <label class="st-chip"><input type="checkbox" class="st-bench" value="plus1" checked="checked" /> +1 / Scarf (252+)</label>
+                <label class="st-chip"><input type="checkbox" class="st-bench" value="plus2" /> +2 / Weather (252+)</label>
+                <label class="st-chip"><input type="checkbox" class="st-bench" value="maxPlus" checked="checked" /> Max+ (252+)</label>
+                <label class="st-chip"><input type="checkbox" class="st-bench" value="maxNeutral" checked="checked" /> Max Neutral (252)</label>
+                <label class="st-chip"><input type="checkbox" class="st-bench" value="zeroEV" checked="checked" /> Uninvested (0 EV)</label>
+                <label class="st-chip"><input type="checkbox" class="st-bench" value="minSpe" /> Min (0 IV -Spe)</label>
+            </div>
+        </div>
+
+        <div class="st-controls-row">
+            <span class="st-control-label">Quick Filters:</span>
+            <div class="st-chip-row">
+                <label class="st-chip"><input type="checkbox" id="stOnlySamples" /> Has Sample Sets</label>
+                <label class="st-chip"><input type="checkbox" id="stOnlySpeedAbil" /> Speed Abilities</label>
+                <label class="st-chip"><input type="checkbox" id="stOnlyPriority" /> Priority Moves</label>
+                <label class="st-chip"><input type="checkbox" id="stOnlyMega" /> Mega Forms Only</label>
+            </div>
+        </div>
+    </div>
+
+    <div class="st-table-meta">
+        <span id="stRowCount">Loading...</span>
+        <span id="stSortHint">Click any Pok&eacute;mon to open it directly in the Damage Calculator.</span>
+    </div>
+
+    <div class="st-table-wrap">
+        <table class="st-table" id="stTable">
+            <thead id="stTableHead"></thead>
+            <tbody id="stTableBody"></tbody>
+        </table>
+    </div>
+
+    <script type="text/javascript" src="./js/vendor/jquery-1.9.1.min.js"></script>
+    <script type="text/javascript" src="./js/vendor/url-search-params-0.1.2.min.js"></script>
+    <script type="text/javascript" src="./js/data/speedtiers_data.js?"></script>
+    <script type="text/javascript" src="./js/speedtiers.js?"></script>
+</div>
+<!-- END WRAPPER -->
+
+<div class="credits">Created by Honko; maintained by Austin, Kris, <a href="https://github.com/smogon/damage-calc/contributors" class="links-lighten" target="_blank">and others</a>.
+    <ul><li><a href="https://www.smogon.com/forums/threads/pok%C3%A9mon-showdown-damage-calculator.3593546/" class="links-lighten" target="_blank">Bug Reports</a></li>
+    <li><a href="https://github.com/smogon/damage-calc" class="links-lighten" target="_blank">GitHub repository</a></li></ul>
+
+    <select id="dark-theme-toggle">
+        <option value="">Auto dark theme</option>
+        <option value="false">Light theme</option>
+        <option value="true">Dark theme</option>
+    </select>
+    <script type="text/javascript" src="./js/dark-theme-toggle.js?"></script>
+</div>
+
+</body>
+
+</html>

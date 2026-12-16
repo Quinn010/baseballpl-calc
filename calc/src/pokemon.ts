@@ -12,7 +12,7 @@ export class Pokemon implements State.Pokemon {
   name: I.SpeciesName;
   species: I.Specie;
 
-  types: [I.TypeName] | [I.TypeName, I.TypeName];
+  types: [I.TypeName] | [I.TypeName, I.TypeName] | [I.TypeName, I.TypeName, I.TypeName];
   weightkg: number;
 
   level: number;
@@ -93,6 +93,11 @@ export class Pokemon implements State.Pokemon {
       this.stats[stat] = val;
     }
 
+    if (gen.modId === 'publicdomain' && this.hasAbility('Wonder Guard')) {
+      this.rawStats.hp = 1;
+      this.stats.hp = 1;
+    }
+
     const curHP = options.curHP || options.originalCurHP;
     this.originalCurHP = curHP && curHP <= this.rawStats.hp ? curHP : this.rawStats.hp;
     this.status = options.status || '';
@@ -119,7 +124,10 @@ export class Pokemon implements State.Pokemon {
   }
 
   hasAbility(...abilities: string[]) {
-    return !!(this.ability && abilities.includes(this.ability));
+    if (!this.ability) return false;
+    if (abilities.includes(this.ability)) return true;
+    const comps = this.gen.abilityComponents?.[this.ability];
+    return !!comps?.some(c => abilities.includes(c));
   }
 
   hasItem(...items: string[]) {
@@ -194,6 +202,16 @@ export class Pokemon implements State.Pokemon {
     item?: I.ItemName,
     moveName?: I.MoveName
   ) {
+    if (item) {
+      const itemData = gen.items.get(toID(item));
+      const megaMap = itemData?.megaStone as {[k: string]: string} | undefined;
+      if (megaMap?.[speciesName]) {
+        return megaMap[speciesName];
+      }
+      if (gen.modId === 'toho' && speciesName === 'Cirno' && item === 'Summer Backdoor') {
+        return 'Cirno-Tanned';
+      }
+    }
     const species = gen.species.get(toID(speciesName));
     if (!species?.otherFormes) {
       return speciesName;

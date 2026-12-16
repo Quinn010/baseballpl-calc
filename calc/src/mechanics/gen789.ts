@@ -46,6 +46,21 @@ import {
   getStabMod,
   getStellarStabMod,
 } from './util';
+import {
+  adjustModCombinedEffectiveness,
+  adjustModTypeEffectiveness,
+  applyModPreMoveAdjustments,
+  getModAtMods,
+  getModBPMods,
+  getModChildAbility,
+  getModCustomBasePower,
+  getModDfMods,
+  getModFinalMods,
+  hasModTypeChangerBoost,
+  ignoresNormalAbilityImmunities,
+  isModAbilityImmune,
+  isModParadoxSuppressed,
+} from './mod_mechanics';
 
 export function calculateSMSSSV(
   gen: Generation,
@@ -81,10 +96,12 @@ export function calculateSMSSSV(
   checkWindRider(defender, field.defenderSide);
 
   if (move.named('Meteor Beam', 'Electro Shot')) {
+    const boost = move.named('Meteor Beam') && gen.modId === 'publicdomain' &&
+      field.hasWeather('Meteor Shower') ? 2 : 1;
     attacker.boosts.spa +=
-      attacker.hasAbility('Simple') ? 2
-      : attacker.hasAbility('Contrary') ? -1
-      : 1;
+      attacker.hasAbility('Simple') ? boost * 2
+      : attacker.hasAbility('Contrary') ? -boost
+      : boost;
     // restrict to +- 6
     attacker.boosts.spa = Math.min(6, Math.max(-6, attacker.boosts.spa));
   }
@@ -385,6 +402,13 @@ export function calculateSMSSSV(
     type = attacker.teraType;
   }
 
+  const wasNormalBeforeMod = type === 'Normal';
+  move.type = type;
+  type = applyModPreMoveAdjustments(gen, attacker, defender, move, field, desc, !!noTypeChange);
+  if (hasModTypeChangerBoost(gen, attacker, move, wasNormalBeforeMod, !!noTypeChange)) {
+    hasAteAbilityTypeChange = true;
+  }
+
   move.type = type;
 
   const isGhostRevealed =
@@ -392,37 +416,79 @@ export function calculateSMSSSV(
       field.defenderSide.isForesight;
   const isRingTarget =
     defender.hasItem('Ring Target') && !defender.hasAbility('Klutz');
-  const type1Effectiveness = getMoveEffectiveness(
+  const type1Effectiveness = adjustModTypeEffectiveness(
     gen,
+    attacker,
+    defender,
     move,
     defender.types[0],
-    isGhostRevealed,
-    field.isGravity,
-    isRingTarget
-  );
-  const type2Effectiveness = defender.types[1]
-    ? getMoveEffectiveness(
+    getMoveEffectiveness(
       gen,
       move,
-      defender.types[1],
+      defender.types[0],
       isGhostRevealed,
       field.isGravity,
       isRingTarget
     )
+  );
+  const type2Effectiveness = defender.types[1]
+    ? adjustModTypeEffectiveness(
+      gen,
+      attacker,
+      defender,
+      move,
+      defender.types[1],
+      getMoveEffectiveness(
+        gen,
+        move,
+        defender.types[1],
+        isGhostRevealed,
+        field.isGravity,
+        isRingTarget
+      )
+    )
+    : 1;
+  const type3Effectiveness = defender.types[2]
+    ? adjustModTypeEffectiveness(
+      gen,
+      attacker,
+      defender,
+      move,
+      defender.types[2],
+      getMoveEffectiveness(
+        gen,
+        move,
+        defender.types[2],
+        isGhostRevealed,
+        field.isGravity,
+        isRingTarget
+      )
+    )
     : 1;
 
-  let typeEffectiveness = type1Effectiveness * type2Effectiveness;
+  let typeEffectiveness = type1Effectiveness * type2Effectiveness * type3Effectiveness;
 
   if (defender.teraType && defender.teraType !== 'Stellar') {
-    typeEffectiveness = getMoveEffectiveness(
+    typeEffectiveness = adjustModTypeEffectiveness(
       gen,
+      attacker,
+      defender,
       move,
       defender.teraType,
-      isGhostRevealed,
-      field.isGravity,
-      isRingTarget
+      getMoveEffectiveness(
+        gen,
+        move,
+        defender.teraType,
+        isGhostRevealed,
+        field.isGravity,
+        isRingTarget
+      )
     );
   }
+
+  typeEffectiveness = adjustModCombinedEffectiveness(
+    gen, attacker, defender, move, field, desc, typeEffectiveness
+  );
 
   if (typeEffectiveness === 0 && move.hasType('Ground') &&
     defender.hasItem('Iron Ball') && !defender.hasAbility('Klutz')) {
@@ -481,7 +547,8 @@ export function calculateSMSSSV(
     desc.defenderAbility = defender.ability;
   }
 
-  if ((defender.hasAbility('Wonder Guard') && typeEffectiveness <= 1) ||
+  if (!ignoresNormalAbilityImmunities(gen, attacker) &&
+      ((defender.hasAbility('Wonder Guard') && typeEffectiveness <= 1) ||
       (move.hasType('Grass') && defender.hasAbility('Sap Sipper')) ||
       (move.hasType('Fire') && defender.hasAbility('Flash Fire', 'Well-Baked Body')) ||
       (move.hasType('Water') && defender.hasAbility('Dry Skin', 'Storm Drain', 'Water Absorb')) ||
@@ -494,9 +561,13 @@ export function calculateSMSSSV(
       (move.flags.sound && !move.named('Clangorous Soul') && defender.hasAbility('Soundproof')) ||
       (move.priority > 0 && defender.hasAbility('Queenly Majesty', 'Dazzling', 'Armor Tail')) ||
       (move.hasType('Ground') && defender.hasAbility('Earth Eater')) ||
-      (move.flags.wind && defender.hasAbility('Wind Rider'))
+      (move.flags.wind && defender.hasAbility('Wind Rider')))
   ) {
     desc.defenderAbility = defender.ability;
+    return result;
+  }
+
+  if (isModAbilityImmune(gen, attacker, defender, move, desc)) {
     return result;
   }
 
@@ -639,6 +710,7 @@ export function calculateSMSSSV(
     attacker.hasStatus('brn') &&
     move.category === 'Physical' &&
     !attacker.hasAbility('Guts') &&
+    !(gen.modId === 'gen9fevgc' && attacker.hasAbility('Unsettling')) &&
     !move.named('Facade');
   desc.isBurned = applyBurn;
   const finalMods = calculateFinalModsSMSSSV(
@@ -669,9 +741,10 @@ export function calculateSMSSSV(
      ['allAdjacent', 'allAdjacentFoes'].includes(move.target);
 
   let childDamage: number[] | undefined;
-  if (attacker.hasAbility('Parental Bond') && move.hits === 1 && !isSpread) {
+  const modChild = getModChildAbility(gen, attacker, defender, move, isSpread);
+  if ((attacker.hasAbility('Parental Bond') && move.hits === 1 && !isSpread) || modChild) {
     const child = attacker.clone();
-    child.ability = 'Parental Bond (Child)' as AbilityName;
+    child.ability = ((modChild ? modChild.name : 'Parental Bond') + ' (Child)') as AbilityName;
     checkMultihitBoost(gen, child, defender, move, field, desc);
     childDamage = calculateSMSSSV(gen, child, defender, move, field).damage as number[];
     desc.attackerAbility = attacker.ability;
@@ -997,6 +1070,10 @@ export function calculateBasePowerSMSSSV(
   default:
     basePower = move.bp;
   }
+  const modCustomBP = getModCustomBasePower(gen, attacker, defender, move, field, desc, hit);
+  if (modCustomBP !== undefined) {
+    basePower = modCustomBP;
+  }
   if (basePower === 0) {
     return 0;
   }
@@ -1134,7 +1211,15 @@ export function calculateBPModsSMSSSV(
       field.isGravity,
       isRingTarget
     ) : 1;
-    if (type1Effectiveness * type2Effectiveness >= 2) {
+    const type3Effectiveness = types[2] ? getMoveEffectiveness(
+      gen,
+      move,
+      types[2],
+      isGhostRevealed,
+      field.isGravity,
+      isRingTarget
+    ) : 1;
+    if (type1Effectiveness * type2Effectiveness * type3Effectiveness >= 2) {
       bpMods.push(5461);
       desc.moveBP = basePower * (5461 / 4096);
     }
@@ -1311,6 +1396,20 @@ export function calculateBPModsSMSSSV(
   } else if (attacker.hasItem('Punching Glove') && move.flags.punch) {
     bpMods.push(4506);
   }
+  const noTypeChangeBP = !!(move.named(
+    'Revelation Dance',
+    'Judgment',
+    'Nature Power',
+    'Techno Blast',
+    'Multi-Attack',
+    'Natural Gift',
+    'Weather Ball',
+    'Terrain Pulse',
+    'Struggle',
+  ) || (move.named('Tera Blast') && attacker.teraType));
+  for (const mod of getModBPMods(gen, attacker, defender, move, field, desc, noTypeChangeBP)) {
+    bpMods.push(mod);
+  }
   return bpMods;
 }
 
@@ -1324,14 +1423,17 @@ export function calculateAttackSMSSSV(
   isCritical = false
 ) {
   let attack: number;
-  const attackSource = move.named('Foul Play') ? defender : attacker;
+  const attackSource =
+    move.overrideOffensivePokemon === 'target' || move.named('Foul Play') ? defender : attacker;
   const attackStat =
     move.named('Body Press')
       ? (field.isWonderRoom ? 'spd' : 'def')
-      : (move.category === 'Special' ? 'spa' : 'atk');
+      : move.overrideOffensiveStat
+        ? move.overrideOffensiveStat
+        : (move.category === 'Special' ? 'spa' : 'atk');
   // Body Press in Wonder Room uses normal Def, which checkRawStatChanges has moved to SpD
   desc.attackEVs =
-    move.named('Foul Play')
+    move.overrideOffensivePokemon === 'target' || move.named('Foul Play')
       ? getStatDescriptionText(
         gen, attackSource, attackStat, field.defenderSide.isPowerTrick
       )
@@ -1480,7 +1582,7 @@ export function calculateAtModsSMSSSV(
     atMods.push(3072);
   }
 
-  if (isQPActive(attacker, field)) {
+  if (isQPActive(attacker, field) && !isModParadoxSuppressed(gen, defender)) {
     if (
       (move.category === 'Physical' && getQPBoostedStat(attacker) === 'atk') ||
       (move.category === 'Special' && getQPBoostedStat(attacker) === 'spa')
@@ -1517,6 +1619,9 @@ export function calculateAtModsSMSSSV(
   ) {
     atMods.push(6144);
     desc.attackerItem = attacker.item;
+  }
+  for (const mod of getModAtMods(gen, attacker, defender, move, field, desc)) {
+    atMods.push(mod);
   }
   return atMods;
 }
@@ -1635,7 +1740,7 @@ export function calculateDfModsSMSSSV(
     dfMods.push(3072);
   }
 
-  if (isQPActive(defender, field)) {
+  if (isQPActive(defender, field) && !isModParadoxSuppressed(gen, attacker)) {
     if (
       (hitsPhysical && getQPBoostedStat(defender) === 'def') ||
       (!hitsPhysical && getQPBoostedStat(defender) === 'spd')
@@ -1657,6 +1762,9 @@ export function calculateDfModsSMSSSV(
   ) {
     dfMods.push(8192);
     desc.defenderItem = defender.item;
+  }
+  for (const mod of getModDfMods(gen, attacker, defender, field, desc, hitsPhysical)) {
+    dfMods.push(mod);
   }
   return dfMods;
 }
@@ -1682,9 +1790,15 @@ function calculateBaseDamageSMSSSV(
 
   if (attacker.hasAbility('Parental Bond (Child)')) {
     baseDamage = pokeRound(OF32(baseDamage * 1024) / 4096);
+  } else if (attacker.hasAbility('Reverberate (Child)')) {
+    baseDamage = pokeRound(OF32(baseDamage * 2048) / 4096);
+  } else if (attacker.hasAbility('Young Lion (Child)')) {
+    baseDamage = pokeRound(OF32(baseDamage * 1229) / 4096);
   }
 
   const isMegaSol = attacker.hasAbility('Mega Sol');
+  const isLunaticSun = gen.modId === 'toho' && attacker.hasAbility('Lunatic Torch') &&
+    !field.hasWeather('Sun', 'Harsh Sunshine') && field.hasTerrain('Psychic');
   if (
     (field.hasWeather('Sun') || isMegaSol) &&
       move.named('Hydro Steam') &&
@@ -1694,17 +1808,27 @@ function calculateBaseDamageSMSSSV(
     isMegaSol ? desc.attackerAbility = attacker.ability : desc.weather = field.weather;
   } else if (!defender.hasItem('Utility Umbrella')) {
     if (
-      ((field.hasWeather('Sun', 'Harsh Sunshine') || isMegaSol) && move.hasType('Fire')) ||
+      ((field.hasWeather('Sun', 'Harsh Sunshine') || isMegaSol || isLunaticSun) &&
+        move.hasType('Fire')) ||
       ((field.hasWeather('Rain', 'Heavy Rain') && !isMegaSol) && move.hasType('Water'))
     ) {
       baseDamage = pokeRound(OF32(baseDamage * 6144) / 4096);
-      isMegaSol ? desc.attackerAbility = attacker.ability : desc.weather = field.weather;
+      if (isMegaSol || isLunaticSun) {
+        desc.attackerAbility = attacker.ability;
+      } else {
+        desc.weather = field.weather;
+      }
     } else if (
-      ((field.hasWeather('Sun') || isMegaSol) && move.hasType('Water')) ||
-      (field.hasWeather('Rain') && move.hasType('Fire'))
+      ((field.hasWeather('Sun') || isMegaSol || isLunaticSun) && move.hasType('Water')) ||
+      (field.hasWeather('Rain') && move.hasType('Fire') &&
+        !(gen.modId === 'toho' && attacker.hasAbility('Hakkero')))
     ) {
       baseDamage = pokeRound(OF32(baseDamage * 2048) / 4096);
-      isMegaSol ? desc.attackerAbility = attacker.ability : desc.weather = field.weather;
+      if (isMegaSol || isLunaticSun) {
+        desc.attackerAbility = attacker.ability;
+      } else {
+        desc.weather = field.weather;
+      }
     }
   }
 
@@ -1766,7 +1890,8 @@ export function calculateFinalModsSMSSSV(
       defender.curHP() === defender.maxHP() &&
       hitCount === 0 &&
       (!field.defenderSide.isSR && (!field.defenderSide.spikes || defender.hasType('Flying')) ||
-      defender.hasItem('Heavy-Duty Boots')) && !attacker.hasAbility('Parental Bond (Child)')
+      defender.hasItem('Heavy-Duty Boots')) &&
+      !attacker.hasAbility('Parental Bond (Child)', 'Reverberate (Child)', 'Young Lion (Child)')
   ) {
     finalMods.push(2048);
     desc.defenderAbility = defender.ability;
@@ -1825,6 +1950,10 @@ export function calculateFinalModsSMSSSV(
       finalMods.push(2048);
     }
     desc.defenderItem = defender.item;
+  }
+
+  for (const mod of getModFinalMods(gen, attacker, defender, move, desc, typeEffectiveness)) {
+    finalMods.push(mod);
   }
 
   return finalMods;

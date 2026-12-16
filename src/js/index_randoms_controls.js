@@ -1,3 +1,4 @@
+/* global GENERATION, currentMod */
 var PC_HANDLER = function () {
 	setTimeout(performCalculations, 0);
 };
@@ -21,6 +22,9 @@ for (var i = 0; i < 4; i++) {
 }
 
 function performCalculations() {
+	if (typeof GENERATION === 'undefined' || !GENERATION || typeof pokedex === 'undefined' || !pokedex) {
+		return;
+	}
 	var p1info = $("#p1");
 	var p2info = $("#p2");
 	var p1 = createPokemon(p1info);
@@ -28,7 +32,7 @@ function performCalculations() {
 	var p1field = createField();
 	var p2field = p1field.clone().swap();
 
-	damageResults = calculateAllMoves(gen, p1, p1field, p2, p2field);
+	damageResults = calculateAllMoves(GENERATION, p1, p1field, p2, p2field);
 	p1 = damageResults[0][0].attacker;
 	p2 = damageResults[1][0].attacker;
 	var battling = [p1, p2];
@@ -170,7 +174,7 @@ function findDamageResult(resultMoveObj) {
 	}
 }
 
-function calculateAllMoves(gen, p1, p1field, p2, p2field) {
+function calculateAllMoves(genOrMod, p1, p1field, p2, p2field) {
 	var p1AllStatsBoost = +$("input:checkbox[name='boostAllStatsL']:checked").val() || 0;
 	var p2AllStatsBoost = +$("input:checkbox[name='boostAllStatsR']:checked").val() || 0;
 	for (var stat in p1.boosts) {
@@ -183,25 +187,27 @@ function calculateAllMoves(gen, p1, p1field, p2, p2field) {
 	}
 	var results = [[], []];
 	for (var i = 0; i < 4; i++) {
-		results[0][i] = calc.calculate(gen, p1, p2, p1.moves[i], p1field);
-		results[1][i] = calc.calculate(gen, p2, p1, p2.moves[i], p2field);
+		results[0][i] = calc.calculate(genOrMod, p1, p2, p1.moves[i], p1field);
+		results[1][i] = calc.calculate(genOrMod, p2, p1, p2.moves[i], p2field);
 	}
 	return results;
 }
 
 $(".mode").change(function () {
 	var params = new URLSearchParams(window.location.search);
-	params.set('mode', $(this).attr("id"));
-	var mode = params.get('mode');
-	if (mode === 'randoms') {
-		window.location.replace('randoms.html?' + params);
-	} else if (mode === 'champions') {
-		window.location.replace('champions.html?' + params);
-	} else if (mode === 'one-vs-one') {
-		window.location.replace('index.html?' + params);
-	} else if (mode === "oms") {
-		window.location.replace('oms.html');
+	var modParam = (typeof currentMod !== 'undefined' && currentMod) ? currentMod : 'toho';
+	params.set('mod', modParam);
+	var mode = $(this).attr("id");
+	if (mode === 'one-vs-one') {
+		params.delete('mode');
+		var qs = '' + params;
+		window.location.replace('index.html' + (qs.length ? '?' + qs : ''));
+	} else if (mode === 'speedtiers') {
+		params.delete('mode');
+		var qs = '' + params;
+		window.location.replace('speedtiers.html' + (qs.length ? '?' + qs : ''));
 	} else {
+		params.set('mode', mode);
 		window.location.replace('honkalculate.html?' + params);
 	}
 });
@@ -214,18 +220,14 @@ $(document).ready(function () {
 	var params = new URLSearchParams(window.location.search);
 	var m = params.get('mode');
 	if (m) {
-		if (m !== 'one-vs-one' && m !== 'randoms' && m !== 'champions') {
+		if (m === 'speedtiers') {
+			params.delete('mode');
+			var qs = '' + params;
+			window.location.replace('speedtiers.html' + (qs.length ? '?' + qs : ''));
+			return;
+		} else if (m === 'one-vs-all' || m === 'all-vs-one') {
 			window.location.replace('honkalculate.html?' + params);
-		} else {
-			if ($('#randoms').prop('checked')) {
-				if (m === 'one-vs-one') {
-					window.location.replace('index.html?' + params);
-				}
-			} else {
-				if (m === 'randoms') {
-					window.location.replace('randoms.html?' + params);
-				}
-			}
+			return;
 		}
 	}
 

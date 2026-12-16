@@ -105,7 +105,12 @@ export class Move implements State.Move {
           } else if (options.hits) {
             this.hits = options.hits;
           } else {
-            this.hits = (options.ability === 'Skill Link')
+            const abComps = options.ability && gen.abilityComponents?.[options.ability];
+            const hasSkillLink =
+              options.ability === 'Skill Link' ||
+              options.ability === 'Pandemonic Feast' ||
+              !!abComps?.includes('Skill Link');
+            this.hits = hasSkillLink
               ? data.multihit[1]
               : data.multihit[0] + 1;
           }

@@ -1,28 +1,33 @@
 const express = require("express");
-const calc = require("calc");
+const calc = require("./calc");
 const app = express();
-app.listen(3000, () => {
-	console.log("Server running on port 3000");
+const PORT = Number(process.env.PORT) || 8080;
+app.listen(PORT, () => {
+	console.log("Server running on port " + PORT);
 });
 
 // parse application/json
 app.use(express.json())
 
 app.get("/calculate",(req, res, next) => {
-	const gen = calc.Generations.get((typeof req.body.gen === 'undefined') ? 9 : req.body.gen);
+	const body = req.body || {};
+	const modId = body.mod || req.query.mod;
+	const gen = (modId && calc.MOD_IDS && calc.MOD_IDS.indexOf(modId) !== -1)
+		? calc.Generations.getMod(modId)
+		: calc.Generations.get((typeof body.gen === 'undefined') ? 9 : body.gen);
 	let error = "";
-	if(typeof req.body.attackingPokemon === 'undefined')
+	if(typeof body.attackingPokemon === 'undefined')
 		error += "attackingPokemon must exist and have a valid pokemon name\n";
-	if(typeof req.body.defendingPokemon === 'undefined')
+	if(typeof body.defendingPokemon === 'undefined')
 		error += "defendingPokemon must exist and have a valid pokemon name\n";
 	if(error)
 		throw new Error(error)
 	const result = calc.calculate(
 		gen,
-		new calc.Pokemon(gen, req.body.attackingPokemon, req.body.attackingPokemonOptions),
-		new calc.Pokemon(gen, req.body.defendingPokemon, req.body.defendingPokemonOptions),
-		new calc.Move(gen, req.body.moveName),
-		new calc.Field((typeof req.body.field === 'undefined') ? undefined : req.body.field)
+		new calc.Pokemon(gen, body.attackingPokemon, body.attackingPokemonOptions),
+		new calc.Pokemon(gen, body.defendingPokemon, body.defendingPokemonOptions),
+		new calc.Move(gen, body.moveName),
+		new calc.Field((typeof body.field === 'undefined') ? undefined : body.field)
 	);
 	res.json(result);
 })

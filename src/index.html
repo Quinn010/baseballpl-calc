@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width" />
-    <title>Pok&eacute;mon Damage Calculator</title>
+    <title>BaseballPL Pok&eacute;mon Damage Calculator</title>
     <link rel="icon" type="image/x-icon" href="./img/favicon.png">
     <link type="text/css" rel="stylesheet" href="./js/vendor/select2/select2.css" />
     <link type="text/css" rel="stylesheet" href="./css/main.css?" />
@@ -39,31 +39,37 @@
 
 <header>
     <div class="nav-wrapper"><ul class="nav">
-        <li><a class="button nav-first" href="//pokemonshowdown.com/"><img src="./img/pokemonshowdownbeta.png" srcset="./img/pokemonshowdownbeta.png 1x, ./img/pokemonshowdownbeta@2x.png 2x" alt="Pok&eacute;mon Showdown" width="146" height="44" /> Home</a></li>
-        <li><a class="button" href="//pokemonshowdown.com/dex/">Pok&eacute;dex</a></li>
-        <li><a class="button" href="//replay.pokemonshowdown.com/">Replay</a></li>
-        <li><a class="button purplebutton" href="//smogon.com/dex/" target="_blank">Strategy</a></li>
-        <li><a class="button nav-last purplebutton" href="//smogon.com/forums/" target="_blank">Forum</a></li>
-        <li><a class="button greenbutton nav-first nav-last" href="//play.pokemonshowdown.com/">Play</a></li>
+        <li><a class="button nav-first" data-nav="index" href="./index.html"><img src="./img/pokemonshowdownbeta.png" srcset="./img/pokemonshowdownbeta.png 1x, ./img/pokemonshowdownbeta@2x.png 2x" alt="Pok&eacute;mon Showdown" width="146" height="44" /> Calculator</a></li>
+        <li><a class="button" data-nav="honkalculate" href="./honkalculate.html">Mass Calc</a></li>
+        <li><a class="button" data-nav="speedtiers" href="./speedtiers.html">Speed Tiers</a></li>
+        <li><a class="button purplebutton" href="https://www.smogon.com/forums/threads/baseball-premier-league-manager-signups-custom-avatar-prize.3792490/post-11218805" target="_blank">Smogon Thread</a></li>
+        <li><a class="button nav-last purplebutton" href="https://www.smogon.com/forums/threads/baseballpl-tier-submissions-closed.3790920/" target="_blank">Submissions</a></li>
+        <li><a class="button greenbutton nav-first nav-last" href="https://play.pokemonshowdown.com/" target="_blank">Play</a></li>
     </ul></div>
+    <script>
+        (function () {
+            var p = window.location.pathname;
+            var key = p.indexOf('speedtiers') !== -1 ? 'speedtiers' : (p.indexOf('honkalculate') !== -1 ? 'honkalculate' : 'index');
+            var el = document.querySelector('.nav a[data-nav="' + key + '"]');
+            if (el) el.classList.add('cur');
+        })();
+    </script>
 </header>
 
 <!-- START WRAPPER -->
 <div class="wrapper">
 
-    <span class="title-text main-title-text">Pok&eacute;mon Damage Calculator</span>
+    <span class="title-text main-title-text">BaseballPL Damage Calculator</span>
     <div aria-label="Settings" role="region">
-        <span class="genSelection" aria-labelledby="selectGenInstruction" role="radiogroup" title="Select the generation.">
-            <span class="visually-hidden" id="selectGenInstruction">Select the generation.</span>
-            <input class="gen visually-hidden" type="radio" name="gen" value="1" id="gen1" /><label class="btn btn-small btn-left" for="gen1">RBY</label>
-            <input class="gen visually-hidden" type="radio" name="gen" value="2" id="gen2" /><label class="btn btn-small btn-mid" for="gen2">GSC</label>
-            <input class="gen visually-hidden" type="radio" name="gen" value="3" id="gen3" /><label class="btn btn-small btn-mid" for="gen3">ADV</label>
-            <input class="gen visually-hidden" type="radio" name="gen" value="4" id="gen4" /><label class="btn btn-small btn-mid" for="gen4">DPP</label>
-            <input class="gen visually-hidden" type="radio" name="gen" value="5" id="gen5" /><label class="btn btn-small btn-mid" for="gen5">B/W</label>
-            <input class="gen visually-hidden" type="radio" name="gen" value="6" id="gen6" /><label class="btn btn-small btn-mid" for="gen6">X/Y</label>
-            <input class="gen visually-hidden" type="radio" name="gen" value="7" id="gen7" /><label class="btn btn-small btn-mid" for="gen7">S/M</label>
-            <input class="gen visually-hidden" type="radio" name="gen" value="8" id="gen8" /><label class="btn btn-small btn-mid" for="gen8">S/S</label>
-            <input class="gen visually-hidden" type="radio" name="gen" value="9" id="gen9" checked="checked" /><label class="btn btn-small btn-right" for="gen9">S/V</label>
+        <span class="genSelection" aria-labelledby="selectGenInstruction" role="radiogroup" title="Select the BaseballPL mod.">
+            <span class="visually-hidden" id="selectGenInstruction">Select the BaseballPL mod.</span>
+            <input class="gen visually-hidden" type="radio" name="gen" value="toho" id="mod-toho" checked="checked" /><label class="btn btn-mod btn-left" for="mod-toho">Touhoumons</label>
+            <input class="gen visually-hidden" type="radio" name="gen" value="deltamon" id="mod-deltamon" /><label class="btn btn-mod btn-mid" for="mod-deltamon">Deltamons</label>
+            <input class="gen visually-hidden" type="radio" name="gen" value="gen9fevgc" id="mod-gen9fevgc" /><label class="btn btn-mod btn-mid" for="mod-gen9fevgc">FE VGC C</label>
+            <input class="gen visually-hidden" type="radio" name="gen" value="perfectd2" id="mod-perfectd2" /><label class="btn btn-mod btn-mid" for="mod-perfectd2">PV D2</label>
+            <input class="gen visually-hidden" type="radio" name="gen" value="publicdomain" id="mod-publicdomain" /><label class="btn btn-mod btn-mid" for="mod-publicdomain">Public Domain</label>
+            <input class="gen visually-hidden" type="radio" name="gen" value="sixbysix" id="mod-sixbysix" /><label class="btn btn-mod btn-mid" for="mod-sixbysix">Six by Six</label>
+            <input class="gen visually-hidden" type="radio" name="gen" value="gen9crossoverchaosc" id="mod-gen9crossoverchaosc" /><label class="btn btn-mod btn-right" for="mod-gen9crossoverchaosc">Crossover C</label>
         </span>
         <span class="notationSelection" aria-labelledby="selectNotationInstruction" role="radiogroup" title="Select the output notation.">
             <span class="visually-hidden" id="selectNotationInstruction">Select the output notation.</span>
@@ -73,13 +79,12 @@
         <span class="modeSelection" aria-labelledby="selectModeInstruction" role="radiogroup" title="Select the calculator's mode of function.">
             <span class="visually-hidden" id="selectModeInstruction">Select the calculator's mode of function.</span>
             <input class="mode visually-hidden" type="radio" name="mode" id="one-vs-one" checked="checked" /><label class="btn btn-left btn-wide" for="one-vs-one">One vs One</label>
-            <input class="mode visually-hidden" type="radio" name="mode" id="one-vs-all" /><label class="btn btn-mid btn-wide gen-specific g3 g4 g5 g6 g7 g8 g9" for="one-vs-all">One vs All</label>
-            <input class="mode visually-hidden" type="radio" name="mode" id="all-vs-one" /><label class="btn btn-mid btn-wide gen-specific g3 g4 g5 g6 g7 g8 g9" for="all-vs-one">All vs One</label>
-            <input class="mode visually-hidden" type="radio" name="mode" id="champions" /><label class="btn btn-mid btn-wide" for="champions">Champions</label>
-            <input class="mode visually-hidden" type="radio" name="mode" id="randoms" /><label class="btn btn-mid btn-wide" for="randoms">Random Battles</label>
-            <input class="mode visually-hidden" type="radio" name="mode" id="oms" /><label class="btn btn-right btn-wide" for="oms">Other Metagames</label>
+            <input class="mode visually-hidden" type="radio" name="mode" id="one-vs-all" /><label class="btn btn-mid btn-wide" for="one-vs-all">One vs All</label>
+            <input class="mode visually-hidden" type="radio" name="mode" id="all-vs-one" /><label class="btn btn-mid btn-wide" for="all-vs-one">All vs One</label>
+            <input class="mode visually-hidden" type="radio" name="mode" id="speedtiers" /><label class="btn btn-right btn-wide" for="speedtiers">Speed Tiers</label>
         </span>
     </div>
+    <div id="modInfoBanner" class="mod-info-banner"></div>
     <hr />
     <div aria-label="Move selection" class="move-result-group" role="region" title="Select a move to show detailed results.">
         <div  aria-labelledby="resultHeaderL" class="move-result-subgroup" role="radiogroup">
@@ -157,6 +162,7 @@
                     <label>Type</label>
                     <select aria-label="type1" class="type1 terrain-trigger calc-trigger"></select>
                     <select aria-label="type2" class="type2 terrain-trigger calc-trigger"></select>
+                    <span class="type3-badge hide"></span>
                     <small class="right">(<a class="analysis links-lighten" target="_blank" href="">Smogon&nbsp;analysis</a>)</small>
                 </div>
                 <div class="gen-specific g9">
@@ -800,6 +806,10 @@
                         <input class="weather visually-hidden calc-trigger" type="radio" name="weather" value="Strong Winds" id="strong-winds" />
                         <label class="btn btn-xxxwide btn-right" for="strong-winds">Strong Winds</label>
                     </div>
+                    <div class="mod-specific mod-publicdomain" style="margin: 4px auto 0; display: none;" title="Public Domain custom weather (Starfall).">
+                        <input class="weather visually-hidden calc-trigger" type="radio" name="weather" value="Meteor Shower" id="meteor-shower" />
+                        <label class="btn btn-xxxwide" for="meteor-shower">Meteor Shower</label>
+                    </div>
                 </div>
                 <div class="gen-specific g5 g6 g7 g8 g9" style="width: 22.2em; margin: 5px auto; display: inline-block;">
                     <span hidden id="magicRoomInstruction">Is Magic Room in effect?</span>
@@ -1149,6 +1159,7 @@
                     <label>Type</label>
                     <select aria-label="Type 1" class="type1 terrain-trigger calc-trigger"></select>
                     <select aria-label="Type 2" class="type2 terrain-trigger calc-trigger"></select>
+                    <span class="type3-badge hide"></span>
                     <small class="right">(<a class="analysis links-lighten" target="_blank" href="">Smogon&nbsp;analysis</a>)</small>
                 </div>
                 <div class="gen-specific g9">
@@ -1706,8 +1717,9 @@
     <script type="text/javascript" src="./js/vendor/select2/select2.min.js"></script>
     <script type="text/javascript" src="./js/vendor/url-search-params-0.1.2.min.js"></script>
     <script type="text/javascript">
-        this.__createBinding = function(o, m, k) {
-            o[k] = m[k];
+        this.__createBinding = function(o, m, k, k2) {
+            if (k2 === undefined) k2 = k;
+            o[k2] = m[k];
         };
         var calc = exports = {};
         function require() { return exports };
@@ -1715,26 +1727,19 @@
     <script type="text/javascript" src="./calc/util.js?"></script>
     <script type="text/javascript" src="./calc/stats.js?"></script>
     <script type="text/javascript" src="./calc/data/species.js?"></script>
-    <script type="text/javascript" src="./js/data/sets/champions.js"></script>
-    <script type="text/javascript" src="./js/data/sets/gen9.js?"></script>
-    <script type="text/javascript" src="./js/data/sets/gen8.js?"></script>
-    <script type="text/javascript" src="./js/data/sets/gen7.js?"></script>
-    <script type="text/javascript" src="./js/data/sets/gen6.js?"></script>
-    <script type="text/javascript" src="./js/data/sets/gen5.js?"></script>
-    <script type="text/javascript" src="./js/data/sets/gen4.js?"></script>
-    <script type="text/javascript" src="./js/data/sets/gen3.js?"></script>
-    <script type="text/javascript" src="./js/data/sets/gen2.js?"></script>
-    <script type="text/javascript" src="./js/data/sets/gen1.js?"></script>
+    <script type="text/javascript" src="./js/data/sets/mods_sets.js?"></script>
     <script type="text/javascript" src="./calc/data/types.js?"></script>
     <script type="text/javascript" src="./calc/data/natures.js?"></script>
     <script type="text/javascript" src="./calc/data/abilities.js?"></script>
     <script type="text/javascript" src="./calc/data/moves.js?"></script>
     <script type="text/javascript" src="./calc/data/items.js?"></script>
+    <script type="text/javascript" src="./calc/data/mods_data.js?"></script>
     <script type="text/javascript" src="./calc/data/index.js?"></script>
     <script type="text/javascript" src="./calc/move.js?"></script>
     <script type="text/javascript" src="./calc/pokemon.js?"></script>
     <script type="text/javascript" src="./calc/field.js?"></script>
     <script type="text/javascript" src="./calc/items.js?"></script>
+    <script type="text/javascript" src="./calc/mechanics/mod_mechanics.js?"></script>
     <script type="text/javascript" src="./calc/mechanics/util.js?"></script>
     <script type="text/javascript" src="./calc/mechanics/gen789.js?"></script>
     <script type="text/javascript" src="./calc/mechanics/gen56.js?"></script>

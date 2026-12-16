@@ -142,7 +142,7 @@ export function calcStat(
 
 export {Field, Side} from './field';
 export {Result} from './result';
-export {type GenerationNum, type StatsTable, type StatID} from './data/interface';
+export {type GenerationNum, type ModId, type StatsTable, type StatID} from './data/interface';
 export {Generations} from './data/index';
 export {toID} from './util';
 export {type State} from './state';
@@ -154,3 +154,15 @@ export {SPECIES} from './data/species';
 export {NATURES} from './data/natures';
 export {TYPE_CHART} from './data/types';
 export {STATS, Stats} from './stats';
+export {
+  MOD_IDS,
+  MOD_META,
+  MOD_SPECIES,
+  MOD_MOVES,
+  MOD_ABILITIES,
+  MOD_ITEMS,
+  MOD_MEGA_STONES,
+  MOD_ABILITY_COMPONENTS,
+  MOD_DESCRIPTIONS,
+  type ModMeta,
+} from './data/mods_data';

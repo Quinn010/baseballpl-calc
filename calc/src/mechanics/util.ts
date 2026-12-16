@@ -16,6 +16,7 @@ import type {Move} from '../move';
 import type {Pokemon} from '../pokemon';
 import {Stats} from '../stats';
 import type {RawDesc} from '../desc';
+import {getModSpeedMods, isModQPActive} from './mod_mechanics';
 
 const EV_ITEMS = [
   'Macho Brace',
@@ -113,6 +114,10 @@ export function getFinalSpeed(gen: Generation, pokemon: Pokemon, field: Field, s
     speedMods.push(2048);
   } else if (isQPActive(pokemon, field) && getQPBoostedStat(pokemon, gen) === 'spe') {
     speedMods.push(6144);
+  }
+
+  for (const m of getModSpeedMods(gen, pokemon, field)) {
+    speedMods.push(m);
   }
 
   if (!(pokemon.hasAbility('Unburden') && pokemon.abilityOn)) {
@@ -235,11 +240,15 @@ export function checkRawStatChanges(
 export function checkIntimidate(gen: Generation, source: Pokemon, target: Pokemon) {
   const blocked =
     target.hasAbility('Clear Body', 'White Smoke', 'Hyper Cutter', 'Full Metal Body') ||
+    (gen.modId === 'deltamon' && target.hasAbility('Savage Roar')) ||
     // More abilities now block Intimidate in Gen 8+ (DaWoblefet, Cloudy Mistral)
     ((gen.num >= 8 || gen.num === 0) &&
       target.hasAbility('Inner Focus', 'Own Tempo', 'Oblivious', 'Scrappy')) ||
     target.hasItem('Clear Amulet');
-  if (source.hasAbility('Intimidate') && source.abilityOn && !blocked) {
+  const isIntimidateSource =
+    source.hasAbility('Intimidate') ||
+    (gen.modId === 'deltamon' && source.hasAbility('Savage Roar'));
+  if (isIntimidateSource && source.abilityOn && !blocked) {
     if (target.hasAbility('Contrary', 'Defiant', 'Guard Dog')) {
       target.boosts.atk = Math.min(6, target.boosts.atk + 1);
     } else if (target.hasAbility('Simple')) {
@@ -534,6 +543,7 @@ export function isQPActive(
       (weather.includes('Sun') || pokemon.hasItem('Booster Energy'))) ||
     (pokemon.hasAbility('Quark Drive') &&
       (terrain === 'Electric' || pokemon.hasItem('Booster Energy'))) ||
+    isModQPActive(pokemon, field, pokemon.gen) ||
     (pokemon.boostedStat !== 'auto')
   );
 }

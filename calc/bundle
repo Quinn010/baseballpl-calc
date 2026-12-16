@@ -26,6 +26,7 @@ bundled += natures.slice(47, -2).join('\n');
 bundled += bundler.read('data/abilities.js', 43, 1);
 bundled += bundler.read('data/moves.js', 43, 1);
 bundled += bundler.read('data/items.js', 68, 1);
+bundled += bundler.read('data/mods_data.js', 3, 1);
 bundled += `
 var abilities_1 = exports;
 var items_1 = exports;
@@ -33,8 +34,9 @@ var moves_1 = exports;
 var species_1 = exports;
 var types_1 = exports;
 var natures_1 = exports;
+var mods_data_1 = exports;
 `;
-bundled += bundler.read('data/index.js', 9, 1);
+bundled += bundler.read('data/index.js', 60, 1);
 bundled += `
 // EXPORTS
 window.calc = Object.assign(window.calc || {}, {
@@ -46,6 +48,15 @@ window.calc = Object.assign(window.calc || {}, {
   SPECIES: exports.SPECIES,
   NATURES: exports.NATURES,
   TYPE_CHART: exports.TYPE_CHART,
+  MOD_IDS: exports.MOD_IDS,
+  MOD_META: exports.MOD_META,
+  MOD_SPECIES: exports.MOD_SPECIES,
+  MOD_MOVES: exports.MOD_MOVES,
+  MOD_ABILITIES: exports.MOD_ABILITIES,
+  MOD_ITEMS: exports.MOD_ITEMS,
+  MOD_MEGA_STONES: exports.MOD_MEGA_STONES,
+  MOD_ABILITY_COMPONENTS: exports.MOD_ABILITY_COMPONENTS,
+  MOD_DESCRIPTIONS: exports.MOD_DESCRIPTIONS,
 });
 })();`
 bundler.bundle(bundled, 'data/production.min.js');
@@ -67,15 +78,17 @@ bundled += field.slice(1, 17).join('\n'); // __read polyfill
 bundled += field.slice(19, -2).join('\n');
 bundled += bundler.read('move.js', 4, 1);
 bundled += bundler.read('items.js', 4, 1);
+bundled += bundler.read('mechanics/mod_mechanics.js', 15, 1);
+bundled += '\nvar mod_mechanics_1 = exports;\n';
 const utils = bundler.read('mechanics/util.js').split('\n');
 bundled += utils.slice(28, 37).join('\n'); // spreadArray polyfill
-bundled += utils.slice(41, -2).join('\n');
+bundled += utils.slice(42, -2).join('\n');
 bundled += bundler.read('result.js', 31, 1);
 bundled += '\nvar result_1 = exports;\nvar util_2 = exports;\n';
 bundled += bundler.read('desc.js', 22, 1);
 bundled += '\nvar desc_1 = exports;\nvar items_1 = exports;\n';
 bundled += bundler.read('mechanics/champions.js', 7, 1);
-bundled += bundler.read('mechanics/gen789.js', 7, 1);
+bundled += bundler.read('mechanics/gen789.js', 19, 1);
 bundled += bundler.read('mechanics/gen56.js', 7, 1);
 bundled += bundler.read('mechanics/gen4.js', 31, 1);
 // These don't require 'util', so 'mechanics/util' gets the util_1 name.
